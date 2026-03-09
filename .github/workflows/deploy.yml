@@ -23,8 +23,11 @@ jobs:
         run: npm ci
 
       - name: Deploy to Heroku
+        # Cập nhật hoặc sử dụng bản ổn định hơn
         uses: akhileshns/heroku-deploy@v3.13.15
         with:
           heroku_api_key: ${{ secrets.HEROKU_API_KEY }}
           heroku_app_name: ${{ secrets.HEROKU_APP_NAME }}
           heroku_email: ${{ secrets.HEROKU_EMAIL }}
+          # Thêm dòng này để build trực tiếp nếu ứng dụng của bạn là web
+          usedocker: false
