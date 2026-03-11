@@ -1,5 +1,6 @@
 import express from "express";
 import userRoutes from "./user.routes.js";
+import favoriteMoviesRoutes from "./favoriteMovie.route.js";
 
 const router = express.Router();
 
@@ -8,5 +9,5 @@ router.get("/health", (req, res) => {
 });
 
 router.use("/users", userRoutes);
-
+router.use("/favorite", favoriteMoviesRoutes);
 export default router;

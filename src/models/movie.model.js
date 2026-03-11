@@ -23,7 +23,7 @@ const categoryGroupSchema = new mongoose.Schema(
     groupName: { type: String },
     list: [{ type: String }],
   },
-  { _id: false },
+  { _id: false, timestamps: true },
 );
 
 const movieSchema = new mongoose.Schema(
@@ -33,6 +33,15 @@ const movieSchema = new mongoose.Schema(
     slug: { type: String, unique: true },
     originalName: { type: String, default: "" },
     thumbUrl: { type: String, default: "" },
+    comments: {
+      type: [
+        {
+          id_user: String,
+          content: String,
+          current_ep: String,
+        },
+      ],
+    },
     posterUrl: { type: String, default: "" },
     description: { type: String, default: "" },
     totalEpisodes: { type: Number, default: 0 },

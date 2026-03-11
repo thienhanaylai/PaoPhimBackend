@@ -83,54 +83,6 @@ export const getMe = async (req, res, next) => {
   }
 };
 
-export const getFavoriteMovie = async (req, res, next) => {
-  const { userId } = req.params;
-  try {
-    const user = await User.findById(userId);
-    res.status(200).json({
-      favoriteMovie: user.favoriteMovie,
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Lỗi hệ thống", error });
-  }
-};
-
-export const postAddFavoriteMovie = async (req, res, next) => {
-  const { userId, movieData } = req.body;
-  try {
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      {
-        $addToSet: { favoriteMovie: movieData },
-      },
-      { returnDocument: "after" },
-    );
-
-    res.status(200).json({
-      message: "Đã thêm vào danh sách yêu thích",
-      favorites: updatedUser.favoriteMovie,
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Lỗi hệ thống", error });
-  }
-};
-
-export const postDeleteFavoriteMovie = async (req, res, next) => {
-  const { userId, slug } = req.body;
-  try {
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      {
-        $pull: { favoriteMovie: { slug: slug } },
-      },
-      { returnDocument: "after" },
-    );
-    res.status(200).json(updatedUser.favoriteMovie);
-  } catch (error) {
-    res.status(500).json({ message: "Lỗi hệ thống", error });
-  }
-};
-
 // PUT /api/v1/users/change-password  (cần auth middleware)
 export const changePassword = async (req, res, next) => {
   try {

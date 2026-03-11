@@ -2,21 +2,13 @@ const mongoose = require("mongoose");
 
 const WatchHistorySchema = new mongoose.Schema(
   {
-    user: {
-      //id user
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      index: true,
-    },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     slug: {
-      //slug của phim
       type: String,
       required: true,
       index: true,
     },
     episodes: [
-      //danh sách tập lưu slug
       {
         episode_slug: {
           type: mongoose.Schema.Types.ObjectId,
