@@ -6,5 +6,5 @@ const router = express.Router();
 
 router.post("/add-favorite-movie", authMiddleware, postAddFavoriteMovie);
 router.post("/remove-favorite-movie", authMiddleware, postDeleteFavoriteMovie);
-router.get("/favorite-movie/:userId", getFavoriteMovie);
+router.get("/favorite-movie/:userId", authMiddleware, getFavoriteMovie);
 export default router;
