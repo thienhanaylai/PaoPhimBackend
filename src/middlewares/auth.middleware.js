@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import User from "../models/user.model.js";
 
 const authMiddleware = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -13,7 +14,8 @@ const authMiddleware = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded; // { id, role }
+    if (typeof decoded?.id !== "string" || !decoded.id) throw new Error("Missing user ID");
+    req.user = { id: decoded.id };
     next();
   } catch {
     const err = new Error("Token không hợp lệ hoặc đã hết hạn");
@@ -22,13 +24,15 @@ const authMiddleware = (req, res, next) => {
   }
 };
 
-export const adminOnly = (req, res, next) => {
-  if (req.user?.role !== "admin") {
-    const err = new Error("Chỉ admin mới có quyền truy cập");
-    err.statusCode = 403;
-    return next(err);
+export const adminOnly = async (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const user = await User.findById(req.user.id).select("role").lean();
+    if (user?.role !== "admin") return res.status(403).json({ message: "Chỉ admin mới có quyền truy cập" });
+    next();
+  } catch (error) {
+    next(error);
   }
-  next();
 };
 
 export default authMiddleware;

@@ -1,7 +1,12 @@
 import mongoose from "mongoose";
 
 const entrySchema = new mongoose.Schema(
-  { slug: { type: String, required: true }, name: { type: String, default: "" } },
+  {
+    slug: { type: String, required: true },
+    name: { type: String, default: "" },
+    reason: { type: String, maxlength: 300 },
+    blockedAt: Date,
+  },
   { _id: false },
 );
 

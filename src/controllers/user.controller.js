@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 
-const generateToken = user => jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET);
+const generateToken = user => jwt.sign({ id: user._id }, process.env.JWT_SECRET);
 
 // POST /api/v1/users/register
 export const register = async (req, res, next) => {
@@ -29,7 +29,7 @@ export const register = async (req, res, next) => {
     res.status(201).json({
       success: true,
       token,
-      user: { id: user._id, username: user.username, email: user.email, role: user.role },
+      user: { id: user._id, username: user.username, email: user.email, role: user.role, avatar: user.avatar },
     });
   } catch (err) {
     next(err);
@@ -66,7 +66,7 @@ export const login = async (req, res, next) => {
     res.json({
       success: true,
       token,
-      user: { id: user._id, username: user.username, email: user.email, role: user.role },
+      user: { id: user._id, username: user.username, email: user.email, role: user.role, avatar: user.avatar },
     });
   } catch (err) {
     next(err);
@@ -77,6 +77,8 @@ export const login = async (req, res, next) => {
 export const getMe = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id).select("-password");
+    res.set("Cache-Control", "no-store");
+    if (!user) return res.status(401).json({ message: "Phiên đăng nhập không còn hợp lệ" });
     res.json({ success: true, data: user });
   } catch (err) {
     next(err);

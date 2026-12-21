@@ -102,6 +102,22 @@ test("admin can block and unblock a movie; unauthorized writes are rejected", as
   assert.equal(policy.movies.some(item => item.slug === "new-block"), false);
 });
 
+test("admin access follows MongoDB even for legacy tokens and client-supplied roles", async () => {
+  const endpoint = `${base}/admin/content-policy`;
+  const legacy = jwt.sign({ id: "user", role: "admin" }, process.env.JWT_SECRET);
+  const headers = { Authorization: `Bearer ${legacy}`, "Content-Type": "application/json" };
+  for (const method of ["PUT", "DELETE"]) {
+    const response = await fetch(`${endpoint}/movies/blocked`, {
+      method, headers, body: JSON.stringify({ role: "admin", name: "Test" }),
+    });
+    assert.equal(response.status, 403);
+  }
+  const admin = jwt.sign({ id: "admin" }, process.env.JWT_SECRET);
+  const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${admin}` } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
 test("public catalog and admin search both use the configured KKPhim backend client", async () => {
   upstreamRequests.length = 0;
   assert.equal((await fetch(`${base}/catalog/v1/api/danh-sach/phim-bo`)).status, 200);
@@ -154,4 +170,30 @@ test("catalog rejects invalid or uncontrolled query parameters", async () => {
   assert.equal((await fetch(`${base}/catalog/v1/api/danh-sach/phim-bo?limit=1000`)).status, 400);
   assert.equal((await fetch(`${base}/catalog/v1/api/danh-sach/phim-bo?page=1&page=2`)).status, 400);
   assert.equal((await fetch(`${base}/catalog/v1/api/danh-sach/phim-bo?extra=test`)).status, 400);
+});
+
+test("admin slug lookup explains group blocks without returning playback links", async () => {
+  const headers = { Authorization: `Bearer ${jwt.sign({ id: "admin" }, process.env.JWT_SECRET)}` };
+  const url = `${base}/admin/content-policy/search?mode=slug&keyword=`;
+  const response = await fetch(url + "country-blocked", { headers });
+  assert.deepEqual(await response.json(), [{
+    slug: "country-blocked", name: "From KKPhim", categories: ["action"], countries: ["viet-nam"],
+  }]);
+  assert.equal((await fetch(url + "bad/slug", { headers })).status, 400);
+  assert.equal((await fetch(url + "allowed")).status, 401);
+});
+
+test("admin notes are bounded, timestamped and private", async () => {
+  const headers = { Authorization: `Bearer ${jwt.sign({ id: "admin" }, process.env.JWT_SECRET)}`, "Content-Type": "application/json" };
+  const url = `${base}/admin/content-policy/categories/action`;
+  const put = reason => fetch(url, { method: "PUT", headers, body: JSON.stringify({ name: "Action", reason }) });
+  assert.equal((await put("a".repeat(301))).status, 400);
+  const data = await (await put(" internal note ")).json();
+  const entry = data.categories.find(item => item.slug === "action");
+  assert.equal(entry.reason, "internal note");
+  assert.ok(Date.parse(entry.blockedAt));
+  const publicData = await (await fetch(`${base}/catalog/the-loai`)).json();
+  assert.deepEqual(publicData.data.items, []);
+  assert.equal(JSON.stringify(publicData).includes("internal note"), false);
+  assert.equal((await fetch(url, { method: "DELETE", headers })).status, 200);
 });
